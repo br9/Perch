@@ -130,6 +130,9 @@ final class NotchWindowController {
 
     /// The content stays fixed on screen; the window only changes which part is visible.
     private func setPanelFrame(_ frame: NSRect) {
+        // AppKit rounds window frames to whole points, but some displays report a fractional
+        // notch height. Without this the content would sit slightly below the screen edge.
+        let frame = frame.integral
         content.setFrameOrigin(NSPoint(x: openFrame.minX - frame.minX, y: openFrame.minY - frame.minY))
         panel.setFrame(frame, display: true)
     }
