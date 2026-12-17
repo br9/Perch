@@ -29,7 +29,15 @@ struct ShelfTab: View {
                     Text("\(shelf.files.count) files").foregroundStyle(.secondary)
                     Spacer()
                     Button("Clear", action: shelf.clear)
-                    Button("AirDrop", action: shelf.airDrop)
+                    Button(action: shelf.airDrop) {
+                        Label {
+                            Text("AirDrop")
+                        } icon: {
+                            if let icon = Shelf.airDropIcon {
+                                Image(nsImage: icon).resizable().frame(width: 14, height: 14)
+                            }
+                        }
+                    }
                 }
                 .font(.system(size: 12))
                 .controlSize(.small)

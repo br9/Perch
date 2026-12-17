@@ -3,6 +3,10 @@ import AppKit
 /// Keeps file locations only, never copies; the shelf empties when Perch quits.
 @MainActor
 final class Shelf: ObservableObject {
+    static let airDropIcon = airDropService?.image
+
+    private static let airDropService = NSSharingService(named: .sendViaAirDrop)
+
     @Published private(set) var files: [URL] = []
 
     func add(_ urls: [URL]) {
@@ -14,6 +18,6 @@ final class Shelf: ObservableObject {
 
     func airDrop() {
         let existing = files.filter { FileManager.default.fileExists(atPath: $0.path) }
-        NSSharingService(named: .sendViaAirDrop)?.perform(withItems: existing)
+        Self.airDropService?.perform(withItems: existing)
     }
 }
