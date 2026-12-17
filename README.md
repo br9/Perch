@@ -5,8 +5,8 @@
 <h1 align="center">Perch</h1>
 
 <p align="center">
-  A small, private macOS app that puts now playing, your calendar, a file
-  shelf and a timer in the MacBook notch.
+  Dynamic Island for your MacBook notch: now playing, calendar, file shelf and
+  timer in a small, private macOS app.
 </p>
 
 <p align="center">
@@ -110,12 +110,14 @@ English text in the source is the translation key. To add a language, copy
 
 [MIT](LICENSE)
 
+Perch is not affiliated with Apple. Dynamic Island is a trademark of Apple Inc.
+
 ---
 
 ## Türkçe
 
-Perch, MacBook çentiğini kullanışlı hâle getiren küçük bir macOS
-uygulamasıdır. Çalan medyayı (Spotify, Apple Music, tarayıcıdaki YouTube…),
+Perch, MacBook çentiğini iPhone'daki Dynamic Island gibi kullanışlı hâle
+getiren küçük bir macOS uygulamasıdır. Çalan medyayı (Spotify, Apple Music, tarayıcıdaki YouTube…),
 takvimini, bir dosya rafını, zamanlayıcıyı ve sistem durumunu gösterir.
 
 - Derlemek ve kurmak için: `Scripts/build.sh install`
