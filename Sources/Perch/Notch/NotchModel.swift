@@ -20,6 +20,8 @@ final class NotchModel: ObservableObject {
     @Published var isOpen = false
     @Published var tab = Tab.home
     @Published var notchSize = CGSize.zero
+    /// False while the front app shows its menus on another display.
+    @Published var hasActiveMenus = true
     @Published private(set) var launchesAtLogin = SMAppService.mainApp.status == .enabled
 
     @Published private(set) var frontApp = NSWorkspace.shared.menuBarOwningApplication
@@ -65,13 +67,13 @@ final class NotchModel: ObservableObject {
 
     /// Both sides if they fit, otherwise the right side alone, otherwise none.
     var wings: (left: CGFloat, right: CGFloat) {
-        if isFrontAppCompact { return (0, 0) }
+        if hasActiveMenus, isFrontAppCompact { return (0, 0) }
         let (left, right): (CGFloat, CGFloat) = switch activity {
         case .none: (0, 0)
         case .music: (30, 30)
         case .countdown, .finished: (30, 48)
         }
-        let room = space.room ?? MenuBarSpace.Room(left: .infinity, right: .infinity)
+        let room = (hasActiveMenus ? space.room : nil) ?? MenuBarSpace.Room(left: .infinity, right: .infinity)
         if room.left >= left + Self.gap, room.right >= right + Self.gap { return (left, right) }
         if room.right >= left + right + Self.gap { return (0, left + right) }
         return (0, 0)

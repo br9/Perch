@@ -89,6 +89,14 @@ final class NotchWindowController {
             .publisher(for: NSApplication.didChangeScreenParametersNotification)
             .sink { [weak self] _ in self?.locateNotch() }
             .store(in: &cancellables)
+        // Undocumented, but the only notice when focus moves between windows of the same app
+        // on two displays. Other cases are covered by the app activation.
+        let activeDisplayDidChange = Notification.Name("NSWorkspaceActiveDisplayDidChangeNotification")
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.publisher(for: activeDisplayDidChange)
+            .merge(with: workspace.publisher(for: NSWorkspace.didActivateApplicationNotification))
+            .sink { [weak self] _ in self?.updateActiveMenus() }
+            .store(in: &cancellables)
         // objectWillChange fires before the change; read the new value on the next turn.
         model.objectWillChange
             .receive(on: DispatchQueue.main)
@@ -97,8 +105,19 @@ final class NotchWindowController {
         locateNotch()
     }
 
+    private var notchScreen: NSScreen? {
+        NSScreen.screens.first { $0.safeAreaInsets.top > 0 }
+    }
+
+    /// Without separate Spaces only the primary display has a menu bar.
+    private func updateActiveMenus() {
+        let menuScreen = NSScreen.screensHaveSeparateSpaces ? NSScreen.main : NSScreen.screens.first
+        let isActive = menuScreen == notchScreen
+        if model.hasActiveMenus != isActive { model.hasActiveMenus = isActive }
+    }
+
     private func locateNotch() {
-        guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }),
+        guard let screen = notchScreen,
               let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea
         else {
             panel.orderOut(nil)
@@ -108,6 +127,7 @@ final class NotchWindowController {
         notchRect = NSRect(x: screen.frame.minX + left.width, y: screen.frame.maxY - height,
                            width: screen.frame.width - left.width - right.width, height: height)
         model.notchSize = notchRect.size
+        updateActiveMenus()
         // Measurements use a top-left origin; the x axis is shared.
         model.space.notch = notchRect
         model.space.measure()
