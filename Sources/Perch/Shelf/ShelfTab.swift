@@ -6,8 +6,9 @@ struct ShelfTab: View {
     var body: some View {
         if shelf.files.isEmpty {
             VStack(spacing: 8) {
-                Image(systemName: "tray.and.arrow.down").font(.system(size: 24))
-                Text("Drop files here").font(.system(size: 13, weight: .medium))
+                AirDropIcon(size: 44)
+                Text("Drop files here").font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+                Text("Keep them here or send them with AirDrop").font(.system(size: 11))
             }
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -33,15 +34,23 @@ struct ShelfTab: View {
                         Label {
                             Text("AirDrop")
                         } icon: {
-                            if let icon = Shelf.airDropIcon {
-                                Image(nsImage: icon).resizable().frame(width: 14, height: 14)
-                            }
+                            AirDropIcon(size: 14)
                         }
                     }
                 }
                 .font(.system(size: 12))
                 .controlSize(.small)
             }
+        }
+    }
+}
+
+private struct AirDropIcon: View {
+    let size: CGFloat
+
+    var body: some View {
+        if let icon = Shelf.airDropIcon {
+            Image(nsImage: icon).resizable().frame(width: size, height: size)
         }
     }
 }
