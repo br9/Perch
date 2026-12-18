@@ -30,6 +30,12 @@ final class MenuBarSpace: ObservableObject {
         }
     }
 
+    /// Shows the system prompt that leads to the Accessibility settings.
+    func requestAccess() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        AXIsProcessTrustedWithOptions(options)
+    }
+
     private func update(allowed: Bool, edges: [CGFloat]) {
         if isAllowed != allowed { isAllowed = allowed }
         var measured: Room?

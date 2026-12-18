@@ -15,7 +15,10 @@ struct SettingsTab: View {
                 if space.isAllowed {
                     Label("On", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 } else {
-                    Button("Allow", action: openPermissionSettings)
+                    Button("Allow") {
+                        space.requestAccess()
+                        openPermissionSettings()
+                    }
                 }
             }
             row("Perch") { Button("Quit") { NSApp.terminate(nil) } }

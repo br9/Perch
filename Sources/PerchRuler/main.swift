@@ -14,6 +14,12 @@ private final class MenuRuler: NSObject, Ruler, NSXPCListenerDelegate {
     func measure(frontApp pid: Int32, reply: @escaping (Bool, [Double]) -> Void) {
         queue.async {
             guard AXIsProcessTrusted() else { return reply(false, []) }
+            // AXIsProcessTrusted can say yes while macOS still refuses every request.
+            var probe: CFTypeRef?
+            let systemWide = AXUIElementCreateSystemWide()
+            guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedApplicationAttribute as CFString, &probe)
+                    != .apiDisabled
+            else { return reply(false, []) }
             var spans = self.spans(pid: pid, bar: kAXMenuBarAttribute)
             for id in ["com.apple.MenuBarAgent", "com.apple.systemuiserver"] {
                 guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first

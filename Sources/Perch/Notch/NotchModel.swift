@@ -56,6 +56,7 @@ final class NotchModel: ObservableObject {
         if !UserDefaults.standard.bool(forKey: "didFirstLaunch") {
             UserDefaults.standard.set(true, forKey: "didFirstLaunch")
             setLaunchesAtLogin(true)
+            space.requestAccess()
         }
     }
 
