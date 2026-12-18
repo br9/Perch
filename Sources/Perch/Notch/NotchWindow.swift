@@ -144,7 +144,7 @@ final class NotchWindowController {
 
     private var currentFrame: NSRect {
         guard !model.isOpen else { return openFrame }
-        return NSRect(x: notchRect.minX - model.wings.left, y: notchRect.minY,
+        return NSRect(x: notchRect.minX - model.wing, y: notchRect.minY,
                       width: model.size.width, height: notchRect.height)
     }
 

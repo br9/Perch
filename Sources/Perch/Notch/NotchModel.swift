@@ -8,7 +8,7 @@ final class NotchModel: ObservableObject {
     enum Tab: CaseIterable { case home, shelf, countdown, system, settings }
 
     static let openSize = CGSize(width: 600, height: 224)
-    private static let gap: CGFloat = 4
+    static let gap: CGFloat = 4
 
     let media = Media()
     let countdown = Countdown()
@@ -47,6 +47,7 @@ final class NotchModel: ObservableObject {
             .publisher(for: NSWorkspace.didActivateApplicationNotification)
             .sink { [weak self] in
                 self?.frontApp = $0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                self?.space.recall(self?.frontApp)
                 self?.measureSoon()
             }
             .store(in: &cancellables)
@@ -66,22 +67,32 @@ final class NotchModel: ObservableObject {
         return media.isPlaying ? .music : .none
     }
 
-    /// Left of the notch if it fits, otherwise none. The right side is never used: macOS does not
-    /// let Perch read the system icons there, so it cannot know how much room they leave.
-    var wings: (left: CGFloat, right: CGFloat) {
-        if hasActiveMenus, isFrontAppCompact { return (0, 0) }
-        let (left, right): (CGFloat, CGFloat) = switch activity {
-        case .none: (0, 0)
-        case .music: (30, 30)
-        case .countdown, .finished: (30, 48)
+    /// How far the closed notch reaches left; see `wingWidth(for:room:isCompact:)`.
+    var wing: CGFloat {
+        Self.wingWidth(for: activity, room: hasActiveMenus ? space.room : nil,
+                       isCompact: hasActiveMenus && isFrontAppCompact)
+    }
+
+    /// The width an activity's content needs left of the notch.
+    static func contentWidth(for activity: Activity) -> CGFloat {
+        switch activity {
+        case .none: 0
+        case .music: 60
+        case .countdown, .finished: 78
         }
-        let room = (hasActiveMenus ? space.room : nil) ?? .infinity
-        return room >= left + right + Self.gap ? (left + right, 0) : (0, 0)
+    }
+
+    /// The content's width if it fits in `room`, otherwise none. `room` is the free space left of
+    /// the notch, `nil` when unknown. The right side is never used: macOS does not let Perch read
+    /// the system icons there, so it cannot know how much room they leave.
+    static func wingWidth(for activity: Activity, room: CGFloat?, isCompact: Bool) -> CGFloat {
+        let width = contentWidth(for: activity)
+        guard !isCompact, width > 0 else { return 0 }
+        return (room ?? .infinity) >= width + gap ? width : 0
     }
 
     var size: CGSize {
-        isOpen ? Self.openSize
-            : CGSize(width: notchSize.width + wings.left + wings.right, height: notchSize.height)
+        isOpen ? Self.openSize : CGSize(width: notchSize.width + wing, height: notchSize.height)
     }
 
     var isFrontAppCompact: Bool {

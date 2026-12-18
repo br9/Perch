@@ -9,6 +9,7 @@ let package = Package(
         .executableTarget(name: "Perch", dependencies: ["HelperAPI"]),
         .executableTarget(name: "PerchRuler", dependencies: ["HelperAPI"]),
         .executableTarget(name: "PerchMedia", dependencies: ["HelperAPI"]),
+        .testTarget(name: "PerchTests", dependencies: ["Perch"]),
     ],
     swiftLanguageModes: [.v5]
 )

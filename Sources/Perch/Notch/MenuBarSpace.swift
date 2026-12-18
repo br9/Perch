@@ -11,16 +11,23 @@ final class MenuBarSpace: ObservableObject {
     var notch = NSRect.zero
     private var connection: NSXPCConnection?
     private var generation = 0
+    private var applied = 0
+    /// The last room measured for each app, shown at once when it comes back to the front.
+    private var rooms: [pid_t: CGFloat] = [:]
 
     func measure() {
         guard notch.width > 0, let app = NSWorkspace.shared.menuBarOwningApplication else { return }
         generation += 1
         let current = generation
+        let pid = app.processIdentifier
         let proxy = activeConnection().remoteObjectProxyWithErrorHandler { NSLog("Could not measure the menu bar: \($0)") }
-        (proxy as? Ruler)?.measure(frontApp: app.processIdentifier) { [weak self] allowed, edges in
+        (proxy as? Ruler)?.measure(frontApp: pid) { [weak self] allowed, edges in
             DispatchQueue.main.async {
-                guard let self, current == self.generation else { return }
-                self.update(allowed: allowed, edges: edges.map { CGFloat($0) })
+                // A slow app can answer after the next measurement has started; its answer is
+                // still newer than what is shown, so dropping it would leave the wings late.
+                guard let self, current > self.applied else { return }
+                self.applied = current
+                self.update(allowed: allowed, edges: edges.map { CGFloat($0) }, pid: pid)
             }
         }
     }
@@ -31,17 +38,29 @@ final class MenuBarSpace: ObservableObject {
         AXIsProcessTrustedWithOptions(options)
     }
 
-    private func update(allowed: Bool, edges: [CGFloat]) {
-        if isAllowed != allowed { isAllowed = allowed }
-        var measured: CGFloat?
-        if allowed {
-            var room = CGFloat.infinity
-            for index in stride(from: 0, to: edges.count - 1, by: 2) {
-                let (start, end) = (edges[index], edges[index + 1])
-                if (start + end) / 2 < notch.midX { room = min(room, notch.minX - end) }
-            }
-            measured = room
+    /// The free space between the notch and the nearest menu left of it.
+    static func room(edges: [CGFloat], notch: NSRect) -> CGFloat {
+        var room = CGFloat.infinity
+        for index in stride(from: 0, to: edges.count - 1, by: 2) {
+            let (start, end) = (edges[index], edges[index + 1])
+            if (start + end) / 2 < notch.midX { room = min(room, notch.minX - end) }
         }
+        return room
+    }
+
+    /// Shows the room last measured for `app` until a new measurement arrives, so the notch
+    /// moves as soon as the app comes to the front instead of after the measurement.
+    func recall(_ app: NSRunningApplication?) {
+        guard let app, let remembered = rooms[app.processIdentifier], room != remembered else { return }
+        room = remembered
+    }
+
+    private func update(allowed: Bool, edges: [CGFloat], pid: pid_t) {
+        if isAllowed != allowed { isAllowed = allowed }
+        let measured = allowed ? Self.room(edges: edges, notch: notch) : nil
+        rooms[pid] = measured
+        // An answer for an app that has since left the front only updates the memory.
+        guard pid == NSWorkspace.shared.menuBarOwningApplication?.processIdentifier else { return }
         if room != measured { room = measured }
     }
 

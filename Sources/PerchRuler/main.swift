@@ -9,11 +9,6 @@ private final class MenuRuler: NSObject, Ruler, NSXPCListenerDelegate {
     func measure(frontApp pid: Int32, reply: @escaping (Bool, [Double]) -> Void) {
         queue.async {
             guard AXIsProcessTrusted() else { return reply(false, []) }
-            // AXIsProcessTrusted can say yes while macOS still refuses every request.
-            var probe: CFTypeRef?
-            guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXMenuBarAttribute as CFString,
-                                                &probe) != .apiDisabled
-            else { return reply(false, []) }
             reply(true, self.spans(pid: pid, bar: kAXMenuBarAttribute))
         }
     }

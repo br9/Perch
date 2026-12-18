@@ -34,7 +34,8 @@ struct PlayingBars: NSViewRepresentable {
         }
 
         // Layers lose their animations when they leave a window. Six discrete frames
-        // a second wake the GPU far less than a continuous animation.
+        // a second wake the GPU far less than a continuous animation. No frame rate range:
+        // macOS deferred such low-priority animations while switching apps, so the bars froze.
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard window != nil else { return }
@@ -48,7 +49,6 @@ struct PlayingBars: NSViewRepresentable {
                 animation.calculationMode = .discrete
                 animation.duration = 1
                 animation.repeatCount = .infinity
-                animation.preferredFrameRateRange = CAFrameRateRange(minimum: 6, maximum: 10, preferred: 6)
                 bar.add(animation, forKey: "bounce")
             }
         }
