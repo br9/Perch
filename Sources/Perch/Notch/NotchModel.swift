@@ -66,7 +66,8 @@ final class NotchModel: ObservableObject {
         return media.isPlaying ? .music : .none
     }
 
-    /// Both sides if they fit, otherwise the right side alone, otherwise none.
+    /// Left of the notch if it fits, otherwise none. The right side is never used: macOS does not
+    /// let Perch read the system icons there, so it cannot know how much room they leave.
     var wings: (left: CGFloat, right: CGFloat) {
         if hasActiveMenus, isFrontAppCompact { return (0, 0) }
         let (left, right): (CGFloat, CGFloat) = switch activity {
@@ -74,10 +75,8 @@ final class NotchModel: ObservableObject {
         case .music: (30, 30)
         case .countdown, .finished: (30, 48)
         }
-        let room = (hasActiveMenus ? space.room : nil) ?? MenuBarSpace.Room(left: .infinity, right: .infinity)
-        if room.left >= left + Self.gap, room.right >= right + Self.gap { return (left, right) }
-        if room.right >= left + right + Self.gap { return (0, left + right) }
-        return (0, 0)
+        let room = (hasActiveMenus ? space.room : nil) ?? .infinity
+        return room >= left + right + Self.gap ? (left + right, 0) : (0, 0)
     }
 
     var size: CGSize {

@@ -36,7 +36,13 @@ private struct ClosedWings: View {
     var body: some View {
         let wings = model.wings
         HStack(spacing: 0) {
-            if wings.left > 0 { leading.frame(width: wings.left) }
+            if wings.left > 0 {
+                HStack(spacing: 4) {
+                    leading
+                    if wings.right == 0 { trailing }
+                }
+                .frame(width: wings.left)
+            }
             Spacer(minLength: 0)
             if wings.right > 0 {
                 HStack(spacing: 4) {

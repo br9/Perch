@@ -14,13 +14,7 @@ private final class MenuRuler: NSObject, Ruler, NSXPCListenerDelegate {
             guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXMenuBarAttribute as CFString,
                                                 &probe) != .apiDisabled
             else { return reply(false, []) }
-            var spans = self.spans(pid: pid, bar: kAXMenuBarAttribute)
-            for id in ["com.apple.MenuBarAgent", "com.apple.systemuiserver"] {
-                guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first
-                else { continue }
-                spans += self.spans(pid: app.processIdentifier, bar: "AXExtrasMenuBar")
-            }
-            reply(true, spans)
+            reply(true, self.spans(pid: pid, bar: kAXMenuBarAttribute))
         }
     }
 

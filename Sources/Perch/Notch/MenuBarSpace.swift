@@ -1,16 +1,11 @@
 import AppKit
 import HelperAPI
 
-/// Measures the free space on both sides of the notch. Called on demand, never polls.
+/// Measures the free space left of the notch. Called on demand, never polls.
 @MainActor
 final class MenuBarSpace: ObservableObject {
-    struct Room: Equatable {
-        var left: CGFloat
-        var right: CGFloat
-    }
-
     /// `nil` without Accessibility permission.
-    @Published private(set) var room: Room?
+    @Published private(set) var room: CGFloat?
     @Published private(set) var isAllowed = false
 
     var notch = NSRect.zero
@@ -38,16 +33,12 @@ final class MenuBarSpace: ObservableObject {
 
     private func update(allowed: Bool, edges: [CGFloat]) {
         if isAllowed != allowed { isAllowed = allowed }
-        var measured: Room?
+        var measured: CGFloat?
         if allowed {
-            var room = Room(left: .infinity, right: .infinity)
+            var room = CGFloat.infinity
             for index in stride(from: 0, to: edges.count - 1, by: 2) {
                 let (start, end) = (edges[index], edges[index + 1])
-                if (start + end) / 2 < notch.midX {
-                    room.left = min(room.left, notch.minX - end)
-                } else {
-                    room.right = min(room.right, start - notch.maxX)
-                }
+                if (start + end) / 2 < notch.midX { room = min(room, notch.minX - end) }
             }
             measured = room
         }
