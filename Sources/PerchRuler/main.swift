@@ -1,13 +1,8 @@
 import AppKit
 import HelperAPI
 
-/// The Accessibility API does not work inside App Sandbox, so this process locks itself
-/// down instead: no network, no file writes, no reading user files, no launching programs.
-private let profile = """
-(version 1)(allow default)(deny network*)(deny file-write*)(deny process-exec*)
-(deny file-read-data (subpath "/Users"))
-"""
-
+/// Runs without a sandbox: since macOS 27 the Accessibility API refuses every request from a
+/// sandboxed process, including one that applied its own profile.
 private final class MenuRuler: NSObject, Ruler, NSXPCListenerDelegate {
     private let queue = DispatchQueue(label: "perch.ruler")
 
@@ -16,9 +11,8 @@ private final class MenuRuler: NSObject, Ruler, NSXPCListenerDelegate {
             guard AXIsProcessTrusted() else { return reply(false, []) }
             // AXIsProcessTrusted can say yes while macOS still refuses every request.
             var probe: CFTypeRef?
-            let systemWide = AXUIElementCreateSystemWide()
-            guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedApplicationAttribute as CFString, &probe)
-                    != .apiDisabled
+            guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXMenuBarAttribute as CFString,
+                                                &probe) != .apiDisabled
             else { return reply(false, []) }
             var spans = self.spans(pid: pid, bar: kAXMenuBarAttribute)
             for id in ["com.apple.MenuBarAgent", "com.apple.systemuiserver"] {
@@ -61,7 +55,6 @@ private final class MenuRuler: NSObject, Ruler, NSXPCListenerDelegate {
     }
 }
 
-lockDown(profile: profile)
 private let ruler = MenuRuler()
 private let listener = NSXPCListener.service()
 listener.delegate = ruler

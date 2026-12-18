@@ -61,7 +61,7 @@ merely promising it:
 | --- | --- | --- |
 | `Perch` | Interface | App Sandbox without the network entitlement |
 | `PerchMedia` | Now playing | Own sandbox profile: no network, no file writes, no reading `/Users`, may launch only `/usr/bin/perl` |
-| `PerchRuler` | Menu bar measurements | Own sandbox profile: no network, no file writes, no reading `/Users`, no launching programs |
+| `PerchRuler` | Menu bar measurements | No sandbox: macOS 27 refuses Accessibility requests from sandboxed processes. Reads only the frames of menu items |
 
 Perch stores only which apps keep the notch small and whether it has run
 before. Permissions are optional:
