@@ -14,19 +14,25 @@ final class MenuBarSpace: ObservableObject {
     private var applied = 0
     /// The last room measured for each app, shown at once when it comes back to the front.
     private var rooms: [pid_t: CGFloat] = [:]
+    /// Apps that macOS does not let Perch read. Asking again would freeze Perch's window on
+    /// screen for over half a second each time, while macOS turns the request down.
+    private var unreadable: Set<pid_t> = []
 
     func measure() {
-        guard notch.width > 0, let app = NSWorkspace.shared.menuBarOwningApplication else { return }
+        guard notch.width > 0, let app = NSWorkspace.shared.menuBarOwningApplication,
+              !unreadable.contains(app.processIdentifier)
+        else { return }
         generation += 1
         let current = generation
         let pid = app.processIdentifier
         let proxy = activeConnection().remoteObjectProxyWithErrorHandler { NSLog("Could not measure the menu bar: \($0)") }
-        (proxy as? Ruler)?.measure(frontApp: pid) { [weak self] allowed, edges in
+        (proxy as? Ruler)?.measure(frontApp: pid) { [weak self] allowed, readable, edges in
             DispatchQueue.main.async {
                 // A slow app can answer after the next measurement has started; its answer is
                 // still newer than what is shown, so dropping it would leave the wings late.
                 guard let self, current > self.applied else { return }
                 self.applied = current
+                if allowed, !readable { self.unreadable.insert(pid) }
                 self.update(allowed: allowed, edges: edges.map { CGFloat($0) }, pid: pid)
             }
         }

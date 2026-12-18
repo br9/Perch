@@ -6,10 +6,16 @@ import HelperAPI
 private final class MenuRuler: NSObject, Ruler, NSXPCListenerDelegate {
     private let queue = DispatchQueue(label: "perch.ruler")
 
-    func measure(frontApp pid: Int32, reply: @escaping (Bool, [Double]) -> Void) {
+    func measure(frontApp pid: Int32, reply: @escaping (Bool, Bool, [Double]) -> Void) {
         queue.async {
-            guard AXIsProcessTrusted() else { return reply(false, []) }
-            reply(true, self.spans(pid: pid, bar: kAXMenuBarAttribute))
+            guard AXIsProcessTrusted() else { return reply(false, false, []) }
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(app, 0.25)
+            var menuBar: CFTypeRef?
+            let error = AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute as CFString, &menuBar)
+            // macOS protects some apps, such as Finder and Terminal, from being read.
+            guard error != .apiDisabled else { return reply(true, false, []) }
+            reply(true, true, self.spans(menuBar))
         }
     }
 
@@ -21,10 +27,8 @@ private final class MenuRuler: NSObject, Ruler, NSXPCListenerDelegate {
     }
 
     /// Reads only the frames of menu items, never their names or contents.
-    private func spans(pid: pid_t, bar: String) -> [Double] {
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.25)
-        guard let menuBar = value(app, bar), CFGetTypeID(menuBar) == AXUIElementGetTypeID(),
+    private func spans(_ menuBar: CFTypeRef?) -> [Double] {
+        guard let menuBar, CFGetTypeID(menuBar) == AXUIElementGetTypeID(),
               let items = value(menuBar as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement]
         else { return [] }
         return items.flatMap { item -> [Double] in
