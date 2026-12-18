@@ -45,7 +45,7 @@ private final class HoverView: NSView {
 
 @MainActor
 final class NotchWindowController {
-    private static let animationDuration = 0.28
+    private static let animationDuration = 0.18
     /// Passing over the notch on the way to a menu should not open the panel.
     private static let openDelay = 0.06
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct NotchView: View {
-    static let animation = Animation.spring(duration: 0.28, bounce: 0.12)
+    static let animation = Animation.spring(duration: 0.18, bounce: 0)
 
     @ObservedObject var model: NotchModel
 

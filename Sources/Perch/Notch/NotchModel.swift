@@ -96,7 +96,7 @@ final class NotchModel: ObservableObject {
     /// Apps draw their menus shortly after coming to the front.
     func measureSoon() {
         guard activity != .none else { return }
-        for delay in [0.15, 0.8] {
+        for delay in [0, 0.25, 0.8] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.space.measure() }
         }
     }
