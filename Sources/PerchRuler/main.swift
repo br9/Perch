@@ -12,7 +12,6 @@ private final class MenuRuler: NSObject, Ruler, NSXPCListenerDelegate {
     private let queue = DispatchQueue(label: "perch.ruler")
 
     func measure(frontApp pid: Int32, reply: @escaping (Bool, [Double]) -> Void) {
-        let caller = NSXPCConnection.current()?.processIdentifier
         queue.async {
             guard AXIsProcessTrusted() else { return reply(false, []) }
             var spans = self.spans(pid: pid, bar: kAXMenuBarAttribute)
@@ -21,22 +20,7 @@ private final class MenuRuler: NSObject, Ruler, NSXPCListenerDelegate {
                 else { continue }
                 spans += self.spans(pid: app.processIdentifier, bar: "AXExtrasMenuBar")
             }
-            reply(true, spans + self.statusItemSpans(excluding: caller))
-        }
-    }
-
-    /// Third-party menu bar icons live in their own processes, so they are read from the
-    /// window list instead: frames only, which needs no permission.
-    private func statusItemSpans(excluding pid: pid_t?) -> [Double] {
-        let level = Int(CGWindowLevelForKey(.statusWindow))
-        let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
-        return windows.flatMap { info -> [Double] in
-            guard info[kCGWindowLayer as String] as? Int == level,
-                  info[kCGWindowOwnerPID as String] as? pid_t != pid,
-                  let bounds = info[kCGWindowBounds as String] as? NSDictionary,
-                  let frame = CGRect(dictionaryRepresentation: bounds), frame.width > 0
-            else { return [] }
-            return [frame.minX, frame.maxX]
+            reply(true, spans)
         }
     }
 
