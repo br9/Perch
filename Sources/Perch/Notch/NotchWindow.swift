@@ -52,6 +52,9 @@ final class NotchWindowController {
     private let model: NotchModel
     private let panel: NotchPanel
     private let content: HostingView
+    /// Holds the content at a fixed place on screen; its mask decides what is visible.
+    private let stage = NSView()
+    private let reveal = CAShapeLayer()
     private var notchRect = NSRect.zero
     private var targetFrame = NSRect.zero
     private var shrink: DispatchWorkItem?
@@ -73,6 +76,11 @@ final class NotchWindowController {
         content.safeAreaRegions = []
         content.sizingOptions = []
         content.setFrameSize(NotchModel.openSize)
+        stage.frame.size = NotchModel.openSize
+        stage.wantsLayer = true
+        stage.addSubview(content)
+        reveal.frame = stage.bounds
+        stage.layer?.mask = reveal
         let hoverView = HoverView()
         hoverView.autoresizesSubviews = false
         hoverView.onMouseEntered = { [weak self] in self?.scheduleOpen() }
@@ -82,7 +90,7 @@ final class NotchWindowController {
         }
         hoverView.onDrop = { [weak self] in self?.model.shelf.add($0) }
         hoverView.registerForDraggedTypes([.fileURL])
-        hoverView.addSubview(content)
+        hoverView.addSubview(stage)
         panel.contentView = hoverView
 
         NotificationCenter.default
@@ -133,6 +141,7 @@ final class NotchWindowController {
         model.space.measure()
         targetFrame = currentFrame
         setPanelFrame(targetFrame)
+        revealFrame(targetFrame, animated: false)
         panel.orderFrontRegardless()
     }
 
@@ -145,7 +154,7 @@ final class NotchWindowController {
     private var currentFrame: NSRect {
         guard !model.isOpen else { return openFrame }
         return NSRect(x: notchRect.minX - model.wing, y: notchRect.minY,
-                      width: model.size.width, height: notchRect.height)
+                      width: notchRect.width + model.wing, height: notchRect.height)
     }
 
     /// The content stays fixed on screen; the window only changes which part is visible.
@@ -153,7 +162,7 @@ final class NotchWindowController {
         // AppKit rounds window frames to whole points, but some displays report a fractional
         // notch height. Without this the content would sit slightly below the screen edge.
         let frame = frame.integral
-        content.setFrameOrigin(NSPoint(x: openFrame.minX - frame.minX, y: openFrame.minY - frame.minY))
+        stage.setFrameOrigin(NSPoint(x: openFrame.minX - frame.minX, y: openFrame.minY - frame.minY))
         panel.setFrame(frame, display: true)
     }
 
@@ -163,11 +172,51 @@ final class NotchWindowController {
         let target = currentFrame
         guard target != targetFrame, notchRect.width > 0 else { return }
         targetFrame = target
+        revealFrame(target, animated: true)
         shrink?.cancel()
         setPanelFrame(panel.frame.union(target))
         let work = DispatchWorkItem { [weak self] in self?.setPanelFrame(target) }
         shrink = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.animationDuration + 0.1, execute: work)
+    }
+
+    /// Animates the visible part of the content to `frame`, given in screen coordinates.
+    ///
+    /// Core Animation runs this in the window server. A SwiftUI animation needs a new frame from
+    /// Perch for every step, and macOS delays those while another app comes to the front, so
+    /// the notch froze and then jumped.
+    private func revealFrame(_ frame: NSRect, animated: Bool) {
+        let rect = frame.offsetBy(dx: -openFrame.minX, dy: -openFrame.minY)
+        let path = Self.notchPath(rect, radius: model.isOpen ? 24 : 10)
+        let from = reveal.presentation()?.path ?? reveal.path
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        reveal.path = path
+        CATransaction.commit()
+        guard animated, let from else { return }
+        let animation = CABasicAnimation(keyPath: "path")
+        animation.fromValue = from
+        animation.toValue = path
+        animation.duration = Self.animationDuration
+        animation.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.3, 1)
+        reveal.add(animation, forKey: "path")
+    }
+
+    /// A rectangle with rounded bottom corners, built the same way every time so that
+    /// Core Animation can interpolate between any two of them.
+    private static func notchPath(_ rect: NSRect, radius: CGFloat) -> CGPath {
+        let radius = min(radius, rect.width / 2, rect.height)
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + radius))
+        path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY),
+                    tangent2End: CGPoint(x: rect.minX + radius, y: rect.minY), radius: radius)
+        path.addLine(to: CGPoint(x: rect.maxX - radius, y: rect.minY))
+        path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY),
+                    tangent2End: CGPoint(x: rect.maxX, y: rect.minY + radius), radius: radius)
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 
     private func scheduleOpen() {

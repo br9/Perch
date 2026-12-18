@@ -91,8 +91,11 @@ final class NotchModel: ObservableObject {
         return (room ?? .infinity) >= width + gap ? width : 0
     }
 
+    /// The size SwiftUI draws. Closed, it always includes the content; the window controller
+    /// reveals only `wing` of it.
     var size: CGSize {
-        isOpen ? Self.openSize : CGSize(width: notchSize.width + wing, height: notchSize.height)
+        isOpen ? Self.openSize
+            : CGSize(width: notchSize.width + Self.contentWidth(for: activity), height: notchSize.height)
     }
 
     var isFrontAppCompact: Bool {

@@ -23,7 +23,7 @@ struct NotchView: View {
         }
         .frame(width: model.size.width, height: model.size.height)
         .clipped()
-        .offset(x: model.isOpen ? 0 : -model.wing / 2)
+        .offset(x: model.isOpen ? 0 : -NotchModel.contentWidth(for: model.activity) / 2)
         .animation(Self.animation, value: model.size)
         .frame(width: NotchModel.openSize.width, height: NotchModel.openSize.height, alignment: .top)
         .environment(\.colorScheme, .dark)
@@ -34,8 +34,7 @@ private struct ClosedWings: View {
     @ObservedObject var model: NotchModel
 
     var body: some View {
-        // The content stays put beside the notch and the black shape reveals it as it grows.
-        // Inserting or removing it instead made it pop in or vanish apart from the shape.
+        // Always laid out in full; the window controller's mask reveals the part that fits.
         HStack(spacing: 0) {
             HStack(spacing: 4) {
                 leading
